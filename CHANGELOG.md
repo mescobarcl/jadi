@@ -2,6 +2,84 @@
 
 All notable changes to Jadi Scanner will be documented in this file.
 
+## [0.7.0] - 2026-12-06
+
+Jadi now tells you what to do first: Windows findings point to the one
+cumulative update that closes them, and every report ranks the remediation
+actions by impact. New `jadi diff` compares two scans, findings carry their
+publication date and the service they affect, SMBv1 is detected, and the
+database download is about 30% smaller. New Linux ARM64 binary.
+
+> **Upgrade note:** on Windows findings, `FixRecommendation` and
+> `FixedVersion` change value (no field is added or removed). If you store
+> or compare these values between scans, expect a one-time difference after
+> upgrading. Details under **Changed**.
+
+### Added
+
+- **`jadi diff`**: compares two scans (`scan` or `match` JSON reports, or
+  CycloneDX SBOMs, detected automatically) and lists new, resolved and
+  unchanged findings; software added, removed and updated; and the Windows
+  build/UBR change with new and removed KBs. Output as table, JSON or
+  markdown. It never opens or downloads the database.
+- **Remediation by action**: `-o json` gains a root `remediation` block with
+  every action sorted by impact and the findings, KEV, ransomware, Critical
+  and High findings it closes. The table and markdown "Recommended Actions"
+  use the same order and show how many findings the listed actions close.
+  On a Windows Server 2022 from July 2024, the first action (the latest
+  cumulative update) closes 4,184 of 5,343 findings, 47 of 49 in KEV.
+  `Results[].Vulnerabilities[]` and its order do not change.
+- **`PublishedDate` on every finding**: RFC3339 UTC, same name as Trivy.
+  Also `published` in CycloneDX, `publishedDate` in SARIF rules and a
+  `published_date` column at the end of the CSV.
+- **`ServiceState` on Windows findings**: `{service, kind, enabled}` when the
+  vulnerable component maps unambiguously to a detected service or role (for
+  example Print Spooler or Task Scheduler). Informational: severity and
+  order do not change. Also in the SBOM as `jadi:service`,
+  `jadi:service_kind` and `jadi:service_enabled`.
+- **SMBv1 detection**: `windows_info.enabled_services` reports `Smb1Client`
+  and `Smb1Server` when SMBv1 is installed and active, an exposure even on a
+  fully patched system. Validated against `Get-WindowsFeature` on real
+  Windows Server and Windows 11.
+- **Hyper-V role** is now detected in `installed_roles`.
+- **Unique vulnerabilities**: `jadi db-status` shows how many distinct
+  vulnerabilities the database holds once aliases (CVE, GHSA, OSV) are
+  merged, next to the record count.
+- **Linux ARM64 binary**: `jadi-linux-aarch64`, with its `.sha256`.
+
+### Changed
+
+- **Windows fixes point to the latest cumulative update**: "Recommended
+  Actions" used to spread a behind-on-updates Windows over dozens of old
+  intermediate KBs. Every OS finding fixed by a cumulative update now
+  recommends the newest one the system is missing (Windows 10 / Server 2016
+  and later), or the newest Monthly Rollup (Windows 7, 8.1, Server 2008 to
+  2012 R2). Fixes that only ship in a standalone KB keep their own KB. .NET
+  Framework findings do not change.
+  - `FixRecommendation`: `Install KB5131090 (latest cumulative update)` or
+    `Install KB5127356 (latest Monthly Rollup)`. The CycloneDX
+    `recommendation` carries the same text.
+  - `FixedVersion`: still a KB that fixes the CVE, now always the oldest one
+    the system is missing, so it no longer depends on the order of the
+    Microsoft data. SBOM and SARIF follow it.
+- **Stable output**: `windows_info.installed_kbs`, `dotnet_versions` and the
+  SBOM KB components are sorted. The same backup now gives the same JSON and
+  SBOM on every run, except for timestamps and the SBOM serial number.
+- **Smaller database download**: about 215 MB instead of 307 MB, with the
+  same data, format and signature.
+
+### Fixed
+
+- **Malformed backup data**: a KB name with a multibyte character could stop
+  the scan. Corrupt hives, truncated executables, broken JARs and malformed
+  lockfiles no longer interrupt a scan.
+
+### Security
+
+- Updated the library that verifies the database signature
+  (`ed25519-dalek` 3, RUSTSEC-2026-0620) and `url` (RUSTSEC-2026-0592).
+  Dependencies are now checked with both `cargo audit` and OSV-Scanner.
+
 ## [0.6.4] - 2026-11-15
 
 The biggest release since 0.2.0: Jadi now understands patched Windows the way

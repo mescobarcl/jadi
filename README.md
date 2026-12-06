@@ -2,9 +2,9 @@
 
 **Offline vulnerability scanner for mounted Windows backups and live filesystems**
 
-[![Version](https://img.shields.io/badge/version-0.6.4-blue.svg)](https://github.com/mescobarcl/jadi/releases)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](https://github.com/mescobarcl/jadi/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-linux%20x86__64-lightgrey.svg)](https://github.com/mescobarcl/jadi/releases)
+[![Platform](https://img.shields.io/badge/platform-linux%20x86__64%20%7C%20aarch64-lightgrey.svg)](https://github.com/mescobarcl/jadi/releases)
 
 Jadi analyzes mounted backup filesystems and live systems to detect installed software, correlate it against 12 vulnerability and threat-intelligence sources, and generate compliance-ready reports and SBOMs. Built for IT security teams, MSPs, and backup administrators who need to assess the security posture of Windows servers and workstations before or after restoration, without booting them.
 
@@ -15,8 +15,10 @@ Jadi analyzes mounted backup filesystems and live systems to detect installed so
 - **Exploitation intelligence**: CISA KEV, EPSS, CISA SSVC and Microsoft's exploitation status on every finding
 - **End of support**: unsupported Windows, SQL Server, Exchange, Office and .NET releases reported as findings
 - **12 ecosystem scanners**: npm, PyPI, Maven, Gradle, Go, NuGet, Composer, RubyGems, Cargo, .NET, JAR, and binary detection
-- **12 data sources**: 699,000+ vulnerabilities, rebuilt and signed daily
+- **12 data sources**: 714,000+ records (665,000+ unique vulnerabilities), rebuilt and signed daily
+- **Remediation by impact**: Windows findings point to the latest cumulative update the system is missing, and every action is ranked by the findings, KEV and ransomware CVEs it closes
 - **Complete SBOM and re-matching**: CycloneDX with OS, KBs, drivers and stable purls; re-match a stored SBOM against today's data with `jadi match`, no backup needed
+- **Scan comparison**: `jadi diff` shows new and resolved findings and software changes between two scans or SBOMs
 - **Authenticated database**: SHA-256 plus a mandatory ed25519 signature over the whole update manifest
 - **7 output formats**: Table, JSON (Trivy-compatible), SARIF, CSV, Markdown, SPDX, CycloneDX
 - **CI/CD ready**: SARIF output, severity-based exit codes, suppression rules
@@ -50,8 +52,8 @@ A Windows Server 2022 backup two years behind on updates, scanned with `--expand
 ║                  EXECUTIVE SUMMARY - Risk Level: CRITICAL                  ║
 ╠════════════════════════════════════════════════════════════════════════════╣
 ║  Risk Score: 10.0/10 [██████████████████████████████████████████████████]  ║
-║  Total: 5032 vulnerabilities (C:221 H:3537 M:1243 L:31)                    ║
-║  KEV: 49 in catalog | 3 ransomware | 47 overdue                            ║
+║  Total: 5343 vulnerabilities (C:252 H:3683 M:1359 L:49)                    ║
+║  KEV: 49 in catalog | 3 ransomware | 49 overdue                            ║
 ╚════════════════════════════════════════════════════════════════════════════╝
 
 Detected System:
@@ -64,29 +66,37 @@ Detected 6 software components
 ⚠ Scan notices:
   → 22 low-confidence matches hidden (NVD entries without a version range); use --show-low-confidence to include them
 
-VULNERABILITIES BY COMPONENT (5032 CVEs in 5 components)
+VULNERABILITIES BY COMPONENT (5343 CVEs in 5 components)
 
-🔴 CRITICAL (4981 CVEs in 3 components)
-├─ 📦 Windows Server 2022 Standard Build 20348.2582 ─── 4183 CVEs │ 47 KEV → KB5041160
-├─ 📦 Microsoft Edge 155.0.4283.60 ─── 707 CVEs │ 1 KEV → >=156.0.4314.80
-└─ 📦 Google Chrome 157.0.8103.40 ─── 91 CVEs │ 1 KEV → >=157.0.8103.50
+🔴 CRITICAL (5290 CVEs in 3 components)
+├─ 📦 Windows Server 2022 Standard Build 20348.2582 ─── 4184 CVEs │ 47 KEV → KB5131090
+├─ 📦 Microsoft Edge 155.0.4283.60 ─── 811 CVEs │ 1 KEV → >=156.0.4314.80
+└─ 📦 Google Chrome 157.0.8103.40 ─── 295 CVEs │ 1 KEV → >=157.0.8103.50
 
-🟠 HIGH (51 CVEs in 2 components)
-├─ 📦 .NET Framework on Windows S... .NET Framework 4.8+ (528449) ─── 50 CVEs │ → KB5044099
-└─ 📦 VMware Tools 12.4.0.23259341 ─── 1 CVEs │ → >=12.5.4
+🟠 HIGH (53 CVEs in 2 components)
+├─ 📦 .NET Framework on Windows S... .NET Framework 4.8+ (528449) ─── 50 CVEs │ → KB5127687
+└─ 📦 VMware Tools 12.4.0.23259341 ─── 3 CVEs │ → >=12.5.4
 
 SUMMARY BY SOURCE
 ┌──────────────────────┬──────────┬──────┬────────┬─────┬─────────┬───────┐
 │ Source               ┆ Critical ┆ High ┆ Medium ┆ Low ┆ Unknown ┆ Total │
 ╞══════════════════════╪══════════╪══════╪════════╪═════╪═════════╪═══════╡
-│ NVD (CPE)            ┆ 8        ┆ 57   ┆ 19     ┆ 11  ┆ 0       ┆ 95    │
-│ MSRC (KB)            ┆ 213      ┆ 3480 ┆ 1224   ┆ 20  ┆ 0       ┆ 4937  │
+│ NVD (CPE)            ┆ 27       ┆ 149  ┆ 103    ┆ 22  ┆ 0       ┆ 301   │
+│ MSRC (KB)            ┆ 225      ┆ 3534 ┆ 1256   ┆ 27  ┆ 0       ┆ 5042  │
 └──────────────────────┴──────────┴──────┴────────┴─────┴─────────┴───────┘
 
 ⚠ CISA KEV Catalog:
   → 49 in KEV catalog (requires immediate action)
   → 3 associated with ransomware campaigns
-  → 47 OVERDUE for remediation
+  → 49 OVERDUE for remediation
+
+Recommended Actions (by impact):
+  1. Install KB5131090 (latest cumulative update) (fixes 4184 CVEs) [47 KEV, 133 Critical]
+  2. Update Microsoft Edge to 156.0.4314.42 or later (fixes 354 CVEs) [29 Critical]
+  3. Update Microsoft Edge to 157.0.4341.42 or later (fixes 186 CVEs) [26 Critical]
+  4. Upgrade Google Chrome to version newer than 158.0.8127.36 (fixes 203 CVEs) [18 Critical]
+  5. Update Microsoft Edge to 158.0.4370.33 or later (fixes 95 CVEs) [12 Critical]
+  → These 5 of 29 actions close 5022 of 5343 findings (47 of 49 in KEV)
 ```
 
 > Components marked with `[?]` have low detection confidence (version unknown from filesystem detection).
@@ -109,6 +119,7 @@ Jadi is designed to scan Windows systems offline: mount a backup image and analy
 | **Kernel drivers** | Every `.sys` in `System32\drivers` and the driver store, hashed (SHA-256 and Authenticode) and checked against loldrivers.io and Microsoft's vulnerable driver blocklist |
 | **End of support** | `EOL-<product>-<release>` findings for unsupported Windows, SQL Server, Exchange, Office and .NET |
 | **Server role filtering** | IIS, DNS, DHCP, Hyper-V, Active Directory and more: only CVEs relevant to installed roles and enabled services |
+| **Service exposure** | Each Windows finding names the service or role it affects when the mapping is unambiguous (Print Spooler, Task Scheduler...); SMBv1 client and server reported when installed and active |
 | **Hot backups** | Registry transaction logs (`.LOG1`/`.LOG2`) are replayed, so VSS and crash-consistent backups show current data |
 | **Unreadable files** | Files the mount cannot read (e.g. system-compressed files on ntfs-3g without its plugin) are counted and reported, not silently skipped |
 
@@ -130,6 +141,8 @@ jadi scan /mnt/windows-backup -o markdown -f windows-audit.md --skip-windows-noi
 
 ## Installation
 
+Binaries: `jadi-linux-x86_64` and `jadi-linux-aarch64` (ARM64). The example uses x86_64; replace the name on ARM64.
+
 ```bash
 # Download binary and checksum
 curl -LO https://github.com/mescobarcl/jadi/releases/latest/download/jadi-linux-x86_64
@@ -150,8 +163,8 @@ jadi --version
 
 | Requirement | Details |
 |-------------|---------|
-| **OS** | Ubuntu 24.04+ / Debian 13+ / any Linux x86_64 with glibc 2.39+ |
-| **Disk** | ~14 MB binary + ~1.8 GB vulnerability database (~300 MB download) |
+| **OS** | Ubuntu 24.04+ / Debian 13+ / any Linux x86_64 or aarch64 with glibc 2.39+ |
+| **Disk** | ~14 MB binary + ~1.8 GB vulnerability database (~215 MB download) |
 | **Memory** | ~100 MB typical, ~500 MB for large scans |
 | **Network** | Required for `update-db`; `--offline` for air-gapped use |
 
@@ -164,7 +177,7 @@ jadi update-db          # Update if a new version is available
 jadi update-db --force  # Force re-download
 ```
 
-The database is rebuilt and signed daily and distributed via CDN (~300 MB compressed).
+The database is rebuilt and signed daily and distributed via CDN (~215 MB compressed).
 
 ### `db-status`: Check database info
 
@@ -173,22 +186,23 @@ $ jadi db-status
 
 Vulnerability Database Status
 ------------------------------
-Version:     2026.11.16.1401
+Version:     2026.12.06.1918
 Location:    jadi.db
-Size:        1733.2 MB
+Size:        1620.5 MB
 Age:         0 hours
 
 Database Contents:
-  KEV entries: 1781
-  Ransomware-associated: 361
-  Total vulnerabilities: 699239
+  KEV entries: 1814
+  Ransomware-associated: 362
+  Total vulnerabilities: 714311
+  Unique vulnerabilities (latest release): 665869 of 714311 records
 
 Exploitation, drivers and end of support:
-  EPSS: 406741
-  CISA SSVC: 219336
-  MSRC exploitation: 14760
+  EPSS: 419895
+  CISA SSVC: 231977
+  MSRC exploitation: 14783
   Driver blocklist: 572
-  End of support: 140
+  End of support: 141
 ```
 
 ### `scan`: Scan for vulnerabilities
@@ -218,6 +232,18 @@ jadi match --sbom inventory.json --fail-on-severity high # Inventory from list-s
 ```
 
 Same filters, formats, suppressions and exit codes as `scan`.
+
+### `diff`: Compare two scans
+
+Compare two `scan` or `match` JSON reports, or two CycloneDX SBOMs (detected automatically), for example two restore points of the same server. No database or network needed.
+
+```bash
+jadi diff before.json after.json                         # Table
+jadi diff before.cdx.json after.cdx.json -o markdown     # Markdown report
+jadi -q diff before.json after.json -o json -f diff.json # JSON
+```
+
+It lists new, resolved and unchanged findings; software added, removed and updated; and the Windows build/UBR change with new and removed KBs.
 
 ### `list-software`: Software inventory
 
@@ -285,9 +311,22 @@ The JSON output structure (abridged, from the sample scan above):
 ```json
 {
   "summary": {
-    "total_vulnerabilities": 5032,
-    "by_severity": { "critical": 221, "high": 3537, "medium": 1243, "low": 31, "unknown": 0 },
-    "kev": { "in_catalog": 49, "ransomware_associated": 3, "overdue": 47 }
+    "total_vulnerabilities": 5343,
+    "by_severity": { "critical": 252, "high": 3683, "medium": 1359, "low": 49, "unknown": 0 },
+    "kev": { "in_catalog": 49, "ransomware_associated": 3, "overdue": 49 }
+  },
+  "remediation": {
+    "total_findings": 5343,
+    "total_kev": 49,
+    "actions": [
+      {
+        "rank": 1,
+        "action": "Install KB5131090 (latest cumulative update)",
+        "kb": "KB5131090",
+        "findings": 4184, "kev": 47, "ransomware": 3, "critical": 133, "high": 2961,
+        "vulnerability_ids": ["CVE-2024-38106", "CVE-2024-38107", "CVE-2024-38178"]
+      }
+    ]
   },
   "windows_info": { "product_name": "Windows Server 2022 Standard", "current_build": "20348", "ubr": 2582 },
   "Results": [
@@ -305,6 +344,8 @@ The JSON output structure (abridged, from the sample scan above):
           "PkgName": "Windows Server 2022 Standard",
           "InstalledVersion": "Build 20348.2582",
           "FixedVersion": "KB5041160",
+          "FixRecommendation": "Install KB5131090 (latest cumulative update)",
+          "PublishedDate": "2024-08-13T18:15:10.007Z",
           "References": ["https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-38063"],
           "KEV": { "in_catalog": false, "known_ransomware": false },
           "Exploitation": {
@@ -313,8 +354,8 @@ The JSON output structure (abridged, from the sample scan above):
             "ssvc_exploitation": "poc",
             "ssvc_automatable": true,
             "ssvc_technical_impact": "total",
-            "epss": 0.73572,
-            "epss_percentile": 0.99475
+            "epss": 0.72149,
+            "epss_percentile": 0.99443
           }
         }
       ]
@@ -324,6 +365,10 @@ The JSON output structure (abridged, from the sample scan above):
 ```
 
 `windows_info` is present for Windows scans. When a vulnerability has other ids (for example the GHSA of a CVE), they are listed in `VendorIDs`.
+
+- `FixedVersion` is the oldest missing KB that fixes the CVE; `FixRecommendation` is the action to take, the latest cumulative update the system is missing.
+- `remediation` lists every action sorted by impact, with the findings, KEV, ransomware, Critical and High findings it closes (abridged above).
+- `ServiceState` (`{"service": "TaskScheduler", "kind": "service", "enabled": true}`) appears on Windows findings whose component maps to a detected service or role.
 
 ## Supported Ecosystems
 
@@ -346,21 +391,21 @@ The JSON output structure (abridged, from the sample scan above):
 
 | Source | Coverage | Description |
 |--------|----------|-------------|
-| **NVD** | 384,000+ CVEs | NIST National Vulnerability Database, every year since 1999 |
-| **OSV** | 289,000+ advisories | Open Source Vulnerabilities (8 ecosystems) |
+| **NVD** | 397,000+ CVEs | NIST National Vulnerability Database, every year since 1999 |
+| **OSV** | 290,000+ advisories | Open Source Vulnerabilities (8 ecosystems) |
 | **GHSA** | GitHub advisories | GitHub Security Advisories, linked to their CVEs |
 | **MSRC** | Every Patch Tuesday since 2016 | Microsoft Security Response Center, with fixed builds per release |
 | **MSRC app fixes** | 10,800+ fixes | Edge, Visual Studio, .NET, Teams and Store apps (fixes without a KB) |
-| **CISA KEV** | 1,781 CVEs | Known Exploited Vulnerabilities catalog, with ransomware association |
-| **EPSS** | 406,000+ CVEs | Exploit Prediction Scoring System (FIRST) |
-| **CISA Vulnrichment** | 219,000+ CVEs | SSVC exploitation, automatable and technical impact |
+| **CISA KEV** | 1,814 CVEs | Known Exploited Vulnerabilities catalog, with ransomware association |
+| **EPSS** | 419,000+ CVEs | Exploit Prediction Scoring System (FIRST) |
+| **CISA Vulnrichment** | 231,000+ CVEs | SSVC exploitation, automatable and technical impact |
 | **MSRC exploitation** | 14,700+ entries | Exploited, Publicly Disclosed and Exploitability Index |
 | **Office release notes** | Since November 2018 | Fixed builds of Microsoft 365 Apps / Office Click-to-Run per channel |
 | **loldrivers.io** | 654 drivers | Vulnerable and malicious drivers |
 | **Driver blocklist** | 572 rules | Microsoft's vulnerable driver blocklist |
-| **endoflife.date** | 140 releases | End of support for Microsoft products |
+| **endoflife.date** | 141 releases | End of support for Microsoft products |
 
-**Total: 699,000+ vulnerabilities.** Database rebuilt and signed daily.
+**Total: 714,000+ records, 665,000+ unique vulnerabilities once aliases (CVE, GHSA, OSV) are merged.** Database rebuilt and signed daily.
 
 ## Configuration
 
