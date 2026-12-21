@@ -2,6 +2,98 @@
 
 All notable changes to Jadi Scanner will be documented in this file.
 
+## [0.7.1] - 2026-12-21
+
+A precision release for Windows. Older Windows (Server 2008 and 2012) report
+far fewer false positives, Exchange, Java, Tomcat and SQL Server are now
+matched correctly, and Jadi reports CVEs that are fixed with a registry
+setting instead of a patch. Suppression rules now behave as documented, and
+the database download is more robust.
+
+> **Upgrade notes:**
+> - **Suppression rules now require every criterion to match.** A rule with
+>   both `cve` and `package` used to suppress anything matching either one.
+>   Review rules that combine criteria. An invalid `.jadi.toml`, or one with
+>   an unknown key, is now an error instead of being silently ignored.
+> - **Values change, no field is removed:** `FixedVersion` and
+>   `FixRecommendation` on Windows Server 2008 and 2012 findings,
+>   `FixRecommendation` on application findings (one action per
+>   application), and the names, versions and CPEs of Exchange, Java and
+>   Tomcat. If you compare these values between scans, expect a one-time
+>   difference after upgrading.
+
+### Added
+
+- **Configuration exposures**: CVEs that Microsoft fixes with a registry
+  setting rather than an update are reported when the backup's registry
+  shows the protection is off: CVE-2013-3900 (WinVerifyTrust certificate
+  padding check, in CISA KEV), the Spectre variant 2 and variant 4
+  mitigations on Windows Server, and PrintNightmare Point and Print when the
+  policy explicitly allows it. Each finding names the registry value to set
+  and the values read (`DetectionPath` starts with `registry:`, and there is
+  no `FixedVersion`). Nothing is reported when a value cannot be read with
+  certainty. The SBOM carries the values read, so `jadi match --sbom`
+  repeats these findings.
+
+### Changed
+
+- **Suppression rules**: every criterion of a rule must match; `version`
+  uses the same version comparison as matching (four-part versions work)
+  and requires `package`; `cve` accepts `*` and `?`; `path` accepts `~/`.
+  Unknown keys and invalid files are errors.
+- **One recommended action per application**: an installed application now
+  gets a single action, the newest version its CVEs require, instead of one
+  per intermediate version (Edge on a Windows Server 2022: one action
+  instead of 17).
+
+### Fixed
+
+- **Windows Server 2008 and 2012**:
+  - Server 2012 and 2008 no longer match the rows of their R2 releases;
+    fixes point to the update of the installed release.
+  - With a Monthly Rollup installed on Server 2008 SP2, security-only
+    updates released before the rollups are counted as included. Checked
+    against Windows Update on a real Server 2008 SP2: no missing security
+    update, about 200 false positives removed.
+  - Monthly Rollups are dated by their Patch Tuesday.
+  - Internet Explorer fixes shipped in Monthly Rollups are recognized.
+- **Replaced updates stored as fixes**: the database stored, for some
+  Microsoft fixes, the update being replaced as if it fixed the CVE; a
+  system with that older update installed could look patched. Fixed in the
+  database (also for 0.7.0) and guarded in the scanner.
+- **.NET Framework**: patches for .NET Framework 4.x are recognized, and the
+  64-bit framework folder is read on legacy Windows.
+- **Exchange Server**: matched by its real build against Microsoft's fixes
+  (for example ProxyLogon and ProxyShell were not reported before).
+- **SQL Server**: the servicing track (GDR or CU) is read correctly, so
+  fixes are no longer missed.
+- **Java and Tomcat**: Java is matched by its update number and Tomcat by its
+  real version instead of the folder name.
+- **JAR files** are found across the whole volume, including JARs nested
+  inside other JARs (`outer.jar!/inner.jar`).
+- **Other detection fixes**: versions with a patch letter (`1.1.1k`), CPEs
+  for another platform, the uppercase `WINDOWS` folder on Server 2003,
+  Python `x.y.0`, false packages read from `go.sum`, and Visual C++ v14.
+- **Outputs**: `summary.kev` and the totals follow the severity and KEV
+  filters; findings shown with `--show-suppressed` are marked in every
+  format and no longer counted in totals; CycloneDX gives each .NET
+  Framework its own component and now holds the same findings as JSON;
+  CycloneDX ratings name the right CVSS version; SARIF uses
+  `security-severity`, which GitHub reads.
+- **Database download**: retries with backoff and resumes a partial
+  download; `JADI_HTTP_TIMEOUT` sets an inactivity timeout instead of a
+  total one, so slow links finish; when an update fails, `scan` keeps using
+  the local database; the database is opened read-only, so it works in a
+  read-only directory; `--force` never installs an older database.
+
+### Security
+
+- **Hostile backups**: every path read from the backup is checked to stay
+  inside the scanned root, and oversized registry transaction logs are
+  skipped.
+- **Dependencies**: `serde_json` updated to fix three advisories, one of
+  which let crafted JSON inside a backup hang the scanner.
+
 ## [0.7.0] - 2026-12-06
 
 Jadi now tells you what to do first: Windows findings point to the one

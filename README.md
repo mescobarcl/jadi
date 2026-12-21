@@ -2,7 +2,7 @@
 
 **Offline vulnerability scanner for mounted Windows backups and live filesystems**
 
-[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](https://github.com/mescobarcl/jadi/releases)
+[![Version](https://img.shields.io/badge/version-0.7.1-blue.svg)](https://github.com/mescobarcl/jadi/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-linux%20x86__64%20%7C%20aarch64-lightgrey.svg)](https://github.com/mescobarcl/jadi/releases)
 
@@ -113,10 +113,12 @@ Jadi is designed to scan Windows systems offline: mount a backup image and analy
 | **Patch state** | Decides per CVE from the installed build and UBR, the Patch Tuesday it contains and the fixed build of that exact release; installed KBs and Monthly Rollups for older Windows. Only updates in state Installed count |
 | **Windows releases** | Server 2003 to Server 2025 and Windows 7 to Windows 11 26H2, each matched with its own MSRC rows |
 | **Microsoft 365 Apps / Office** | Click-to-Run build checked against the fixed build of its update channel; out-of-support version lines flagged |
+| **Exchange Server** | Version and build read from the server's own setup data, matched by build against Microsoft's fixes |
 | **SQL Server 2016 to 2025** | Matched by build against Microsoft's fixed build for its servicing track (GDR or CU), with the KB to install |
 | **.NET** | .NET Framework versions from the registry, plus every .NET, ASP.NET Core and Desktop runtime; NuGet packages from `*.deps.json` and `*.csproj` |
 | **Edge, Visual Studio, Store apps** | Matched against Microsoft's fixes shipped without a KB |
 | **Kernel drivers** | Every `.sys` in `System32\drivers` and the driver store, hashed (SHA-256 and Authenticode) and checked against loldrivers.io and Microsoft's vulnerable driver blocklist |
+| **Configuration exposures** | CVEs that Microsoft fixes with a registry setting instead of a patch (CVE-2013-3900 certificate padding check, Spectre variant 2 and 4 mitigations on Server, PrintNightmare Point and Print), read from the backup's registry; nothing is reported when the value cannot be read |
 | **End of support** | `EOL-<product>-<release>` findings for unsupported Windows, SQL Server, Exchange, Office and .NET |
 | **Server role filtering** | IIS, DNS, DHCP, Hyper-V, Active Directory and more: only CVEs relevant to installed roles and enabled services |
 | **Service exposure** | Each Windows finding names the service or role it affects when the mapping is unambiguous (Print Spooler, Task Scheduler...); SMBv1 client and server reported when installed and active |
@@ -177,7 +179,7 @@ jadi update-db          # Update if a new version is available
 jadi update-db --force  # Force re-download
 ```
 
-The database is rebuilt and signed daily and distributed via CDN (~215 MB compressed).
+The database is rebuilt and signed daily and distributed via CDN (~215 MB compressed). Downloads retry and resume where they stopped; if an update fails, `scan` warns and keeps using the local database.
 
 ### `db-status`: Check database info
 
@@ -285,6 +287,7 @@ Global options (`-d/--database`, `-c/--config`, `-v`, `-q`) work before or after
 |----------|--------|
 | `JADI_DB` | Database path (instead of `-d`) |
 | `JADI_OFFLINE=1` | Never contact the CDN, like `--offline` |
+| `JADI_HTTP_TIMEOUT` | Seconds without data before a download is retried (default 30) |
 | `JADI_DB_URL` | HTTPS mirror for database downloads. It must serve `latest.json` unmodified |
 | `JADI_ALLOW_UNSIGNED=1` | Development mirrors only: accept a manifest without a signature, with a warning |
 
@@ -428,6 +431,8 @@ expires = "2026-06-30"
 path = "test/**/*"
 reason = "Test fixtures: not deployed"
 ```
+
+Every criterion in a rule must match (`cve`, `package`, `version`, `path`); `version` requires `package` and accepts conditions such as `"<2.0.0"`. `cve` accepts `*` and `?` wildcards and `path` accepts a leading `~/`. An invalid configuration file, or an unknown key, stops the scan with an error naming the file and line.
 
 Audit mode (disable all suppressions): `jadi scan /mnt/backup --ignore-suppressions`
 
